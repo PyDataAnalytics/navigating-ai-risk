@@ -3,7 +3,7 @@ name: discovery
 # Ollama pipeline ON the pod (keeping the "no third-party LLM" posture), pulls the
 # run back, folds it into the corpus, commits, and ALWAYS terminates the pod.
 #
-# Runs WEEKLY (Sunday 04:00 UTC) and on manual dispatch. The create step is
+# Runs WEEKLY (Sunday 00:17 UTC) and on manual dispatch. The create step is
 # built to actually land a GPU: it validates GPU names against RunPod's live
 # catalog (so a typo can't break it), auto-includes every >=24GB GPU, and tries
 # SECURE then COMMUNITY cloud. In the rare event no GPU is available anywhere,
@@ -25,9 +25,9 @@ name: discovery
 # Optional repo variables: OLLAMA_VERSION, OLLAMA_INSTALL_SHA256
 on:
   schedule:
-    - cron: "0 4 * * 0"    # 04:00 UTC Sunday - primary attempt
-    - cron: "0 10 * * 0"   # retry: only acts if 04:00 found no GPU capacity
-    - cron: "0 16 * * 0"   # last retry of the week (done by 20:00 UTC; refresh is Monday)
+    - cron: "17 0 * * 0"   # 00:17 UTC Sunday - primary attempt (off :00, GitHub delays top-of-hour schedules)
+    - cron: "17 4 * * 0"   # retry: only acts if nothing has landed yet today
+    - cron: "17 8 * * 0"   # last retry; all three stay early in UTC Sunday (refresh is Monday)
   workflow_dispatch:
     inputs:
       gpu_types:
@@ -63,7 +63,7 @@ jobs:
           # those dirs are committed, so an archived date == a landed run.
           #
           # Test origin/main's LIVE head, NOT the checked-out tree: `schedule`
-          # events pin github.sha at trigger time, so a 04:00 attempt that
+          # events pin github.sha at trigger time, so an earlier attempt that
           # overran (timeout-minutes is 240) could commit after a later
           # attempt's checkout and be missed - paying for a second GPU hour.
           # Fail-open on a fetch error: a duplicate run beats never running.
